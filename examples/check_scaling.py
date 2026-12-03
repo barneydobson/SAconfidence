@@ -1,7 +1,7 @@
 """Does a small pilot predict the interval widths that SALib reports at 4,096 base samples?
 
 For 20 seeds and two test functions, the half-width constant from a pilot is
-compared with the one measured at 4,096. Takes about a minute per pilot size.
+compared with the one measured at 4,096. Takes about a minute.
 Run from the repository root: python examples/check_scaling.py [pilot size]
 """
 
@@ -26,19 +26,13 @@ for case, (problem, model) in CASES.items():
     per = 2 * problem["num_vars"] + 2
     for seed in range(SEEDS):
         Y = model(sac.sample(problem, LARGE, seed=seed))
-        pilot = sac.estimate(problem, Y[: PILOT * per], seed=seed).by_order()
+        pilot = sac.estimate(problem, Y[: PILOT * per], seed=seed).widest()
         s = sobol.analyze(problem, Y, num_resamples=1000, seed=seed + 7)
         measured = {"S1": s["S1_conf"].max(), "ST": s["ST_conf"].max(), "S2": np.nanmax(s["S2_conf"])}
         for order, h in measured.items():
             c = h * LARGE**0.5
-            rows.append(
-                {
-                    "function": case,
-                    "order": order,
-                    "ratio": pilot.loc[order, "c"] / c,
-                    "inside": pilot.loc[order, "c_lo"] <= c <= pilot.loc[order, "c_hi"],
-                }
-            )
+            inside = pilot.loc[order, "c_lo"] <= c <= pilot.loc[order, "c_hi"]
+            rows.append({"function": case, "order": order, "ratio": pilot.loc[order, "c"] / c, "inside": inside})
 table = pd.DataFrame(rows).groupby(["function", "order"], sort=False)
 out = table["ratio"].quantile([0.05, 0.5, 0.95]).unstack().set_axis(["5%", "median", "95%"], axis=1)
 out["inside range"] = table["inside"].mean()
