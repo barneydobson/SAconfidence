@@ -9,6 +9,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 
+import matplotlib.pyplot as plt
 from SALib.test_functions import Sobol_G
 
 import saconfidence as sac
@@ -18,7 +19,8 @@ problem = {"num_vars": 8, "names": [f"x{i + 1}" for i in range(8)], "bounds": [[
 # A pilot of 256 base samples: 256 * (2 * 8 + 2) = 4,608 model runs.
 result = sac.run(problem, Sobol_G.evaluate, n=256, seed=1)
 print(result.summary())
-result.plot(path="docs/sobol_g.png")
+result.plot()
+plt.savefig("docs/sobol_g.png", dpi=150)
 
 # Test the projection for six parameters with a new pilot, the last two held at 0.5.
 columns = ["worst", "n", "n_lo", "n_hi"]

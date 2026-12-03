@@ -43,7 +43,7 @@ problem = {"num_vars": 3, "names": ["x1", "x2", "x3"], "bounds": [[0, 1]] * 3}
 
 result = sac.run(problem, my_model, n=256, target=0.05)
 print(result.summary())
-result.plot(path="pilot.png")
+result.plot()
 ```
 
 If the model runs somewhere else, make the sample, run it, and pass the output:
@@ -115,17 +115,22 @@ and draws:
 
 ![Result for the Sobol G function](docs/sobol_g.png)
 
-The top row has one panel for each order, for the index with the widest
-interval. The blue boxes are the half-widths measured in the pilot: the pilot is
-cut into blocks of 32, 64 and 128 base samples and each block is analysed on its
-own. The square is the whole pilot. The orange line is `c / sqrt(n)` beyond the
-pilot, with the range of `c` as error bars. The black diamond is the sample size
-that meets the target, with its range. The dashed line is the scaling of the
-median index, which shows how much the widest index costs.
+There is one panel for each order, for the index with the widest interval. The
+boxes are its half-width inside the pilot, which is cut into blocks of 32, 64
+and 128 base samples that are each analysed on their own. The points are the
+whole pilot and `c / sqrt(n)` beyond it, with the range of `c` as error bars.
+The horizontal line is the target. The last panel shows how the widest interval
+falls with model runs when fewer parameters are kept.
 
-The bottom row shows the largest indices with their intervals at each sample
-size, how the widest interval falls with model runs for different numbers of
-parameters, and the model runs needed against the number of parameters kept.
+As in SALib, `result.plot()` returns the matplotlib axes. To draw one panel on
+your own axes:
+
+```python
+from saconfidence.plotting import parameters, scaling
+
+scaling(result, "S2", ax=ax1)
+parameters(result, ax=ax2)
+```
 
 The same numbers are available as tables:
 

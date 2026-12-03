@@ -100,10 +100,18 @@ def test_bad_input():
         sac.estimate(ISHIGAMI, y)
 
 
-def test_summary_and_plot(g, tmp_path):
+def test_summary_and_plot(g):
     text = g.summary()
     assert "Pilot: 128 base samples, 8 parameters, 2,304 model runs." in text
     assert "With second order: use n =" in text
-    fig = g.plot(path=tmp_path / "g.png")
-    assert len(fig.axes) == 6 and (tmp_path / "g.png").stat().st_size > 10_000
-    assert sac.plot(g, target=0.1, top=2) is not None
+    assert len(g.plot()) == 4
+
+
+def test_plot_on_given_axes(g):
+    from matplotlib import pyplot as plt
+
+    from saconfidence.plotting import parameters, scaling
+
+    _, ax = plt.subplots(1, 2)
+    assert scaling(g, "S2", ax[0]) is ax[0] and len(ax[0].lines) > 1
+    assert parameters(g, ax[1], lines=3) is ax[1] and len(ax[1].get_legend().get_texts()) == 3

@@ -358,8 +358,17 @@ class Result:
             ]
         return "\n".join(lines)
 
-    def plot(self, **kwargs):
-        """Draw the result. See :func:`saconfidence.plot`."""
-        from .plot import plot
+    def plot(self, ax=None):
+        """One panel for each order and one for fewer parameters. Returns the axes."""
+        import matplotlib.pyplot as plt
 
-        return plot(self, **kwargs)
+        from .plotting import parameters, scaling
+
+        orders = list(self.by_order().index)
+        if ax is None:
+            k = len(orders) + 1
+            _, ax = plt.subplots(1, k, figsize=(4 * k, 3.6), layout="constrained")
+        for order, a in zip(orders, ax):
+            scaling(self, order, a)
+        parameters(self, ax[-1])
+        return ax
