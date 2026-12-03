@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "saconfidence"
+version = "0.1.0"
+description = "How many model runs do Sobol sensitivity indices need? Estimated from a small pilot sample with SALib."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["SALib>=1.5", "numpy", "scipy", "pandas", "matplotlib"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/saconfidence"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
