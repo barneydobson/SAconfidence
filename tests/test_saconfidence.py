@@ -35,6 +35,13 @@ def test_sample_is_nested():
     assert np.array_equal(small, large[: len(small)])
 
 
+def test_same_seed_same_result():
+    """SALib ignores a seed of 0, so the default seed must not reach it as 0."""
+    Y = Ishigami.evaluate(sac.sample(ISHIGAMI, 64))
+    assert np.array_equal(sac.sample(ISHIGAMI, 64), sac.sample(ISHIGAMI, 64))
+    assert sac.estimate(ISHIGAMI, Y).indices.equals(sac.estimate(ISHIGAMI, Y).indices)
+
+
 def test_tables(ishigami):
     assert ishigami.n == 256 and set(ishigami.tested["size"]) == {256, 128, 64, 32}
     assert len(ishigami.tested) == 9 * (1 + 2 + 4 + 8)

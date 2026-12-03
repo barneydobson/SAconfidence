@@ -59,7 +59,7 @@ def estimate(problem, Y, target=0.05, calc_second_order=True, conf_level=0.95, n
                     calc_second_order=calc_second_order,
                     num_resamples=num_resamples,
                     conf_level=conf_level,
-                    seed=seed + 1000 * k + j,
+                    seed=seed + 1000 * k + j + 1,  # SALib ignores a seed of 0
                 )
                 for df in s.to_df():
                     for name, (value, half) in zip(df.index, df.to_numpy()):
