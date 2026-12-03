@@ -21,14 +21,13 @@ def scaling(result, order="ST", ax=None):
     """The widest interval of an order against base samples.
 
     The boxes are its half-width in the blocks the pilot is cut into. The
-    points are the whole pilot and ``c / n**exponent`` beyond it, with the
+    points are the whole pilot and ``c / sqrt(n)`` beyond it, with the
     range of ``c`` as error bars. The horizontal line is the target.
     """
     ax = ax or plt.gca()
-    w = result.indices[result.indices["order"] == order].nlargest(1, "c").iloc[0]
-    t = result.tested
-    t = t[(t["order"] == order) & (t["p1"] == w["p1"]) & (t["p2"] == w["p2"])]
-    blocks = result.sizes[:0:-1]
+    w = result.widest().loc[order]
+    t = result.tested[(result.tested["order"] == order) & (result.tested["label"] == w["label"])]
+    blocks = sorted(t["size"].unique())[:-1]
     ax.boxplot(
         [t.loc[t["size"] == m, "halfwidth"].dropna() for m in blocks],
         positions=blocks,
@@ -36,10 +35,9 @@ def scaling(result, order="ST", ax=None):
         whis=(0, 100),
         manage_ticks=False,
     )
-    e = result.exponent
-    doublings = np.ceil(np.log2((w["c"] / result.target) ** (1 / e) / result.n))
-    n = result.n * 2.0 ** np.arange(np.clip(np.nan_to_num(doublings, nan=1, posinf=12), 1, 12) + 1)
-    lo, y, hi = (w[c] / n**e for c in ("c_lo", "c", "c_hi"))
+    doublings = np.clip(np.nan_to_num(np.ceil(np.log2(w["n"] / result.n)), nan=1, posinf=12), 1, 12)
+    n = result.n * 2.0 ** np.arange(doublings + 1)
+    lo, y, hi = (w[c] / np.sqrt(n) for c in ("c_lo", "c", "c_hi"))
     ax.errorbar(n, y, yerr=[y - lo, hi - y], marker="o", capsize=3)
     ax.set_xscale("log", base=2)
     ax.xaxis.set_major_formatter("{x:.0f}")
@@ -49,17 +47,18 @@ def scaling(result, order="ST", ax=None):
 def parameters(result, ax=None, lines=6):
     """The widest interval against model runs, as parameters are left out.
 
-    Parameters are dropped as in :meth:`Result.fewer_parameters`. At most
+    Parameters are dropped as in :meth:`Result.runs`. At most
     ``lines`` numbers of parameters are drawn.
     """
     ax = ax or plt.gca()
-    fp = result.fewer_parameters()
-    fp = fp[fp["design"] == fp["design"].iloc[-1]]
-    fp = fp.iloc[np.unique(np.linspace(0, len(fp) - 1, lines).round().astype(int))]
-    runs = np.geomspace(result.n * fp["runs_per_base_sample"].max(), 2 * fp["runs"].max())
-    ax.set_prop_cycle(color=plt.cm.viridis(np.linspace(0, 0.9, len(fp))))
-    for _, r in fp.iterrows():
-        ax.plot(runs, r["c"] * (r["runs_per_base_sample"] / runs) ** result.exponent, label=r["parameters"])
+    r = result.runs()
+    r = r[r["design"] == r["design"].iloc[-1]]
+    r = r.iloc[np.unique(np.linspace(0, len(r) - 1, lines).round().astype(int))]
+    per = r["runs"] / r["n_pow2"]
+    runs = np.geomspace(result.n * per.max(), 2 * r["runs"].max())
+    ax.set_prop_cycle(color=plt.cm.viridis(np.linspace(0, 0.9, len(r))))
+    for k, n, p in zip(r["parameters"], r["n"], per):
+        ax.plot(runs, result.target * np.sqrt(n * p / runs), label=k)
     ax.legend(title="Parameters kept", loc="upper right", ncols=2)
     ax.set_xscale("log")
-    return _axes(ax, result.target, xlabel=f"Model runs, {fp['design'].iloc[0]}", title="Fewer parameters")
+    return _axes(ax, result.target, xlabel=f"Model runs, {r['design'].iloc[0]}", title="Fewer parameters")
