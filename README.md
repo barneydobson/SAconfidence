@@ -1,7 +1,7 @@
 # SAconfidence
 
-How many model runs do Sobol sensitivity indices need? SAconfidence estimates
-that from a small pilot, using [SALib](https://salib.readthedocs.io).
+How many model runs does your model need to get converged Sobol sensitivity indices need?
+SAconfidence estimates that from a small pilot, using [SALib](https://salib.readthedocs.io).
 
 The half-width of the confidence interval on a Sobol index falls as
 `1 / sqrt(n)` with the number of base samples `n`. A pilot of a few hundred base
@@ -27,11 +27,7 @@ result.plot()
 ```
 
 `problem` is a SALib problem. `target` is the half-width the 95% confidence
-intervals should reach. For first-order and total-order indices only, pass
-`calc_second_order=False` to both functions.
-
-The pilot is not wasted: `sac.sample(problem, 4096)` starts with the rows of
-`sac.sample(problem, 256)`.
+intervals should reach.
 
 ## Output
 
