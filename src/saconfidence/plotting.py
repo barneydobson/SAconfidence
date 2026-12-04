@@ -8,7 +8,7 @@ from .core import ORDER_NAMES
 
 
 def _axes(ax, target, **labels):
-    """A line at the target, a grid, and a log y axis with plain numbers."""
+    """Add a line at the target, a grid, and a log y axis with plain numbers."""
     ax.axhline(target, color="k", lw=0.8)
     ax.grid(True)
     ax.set_axisbelow(True)
@@ -20,11 +20,24 @@ def _axes(ax, target, **labels):
 
 
 def scaling(result, order="ST", ax=None):
-    """The widest interval of an order against base samples.
+    """Plot the widest interval of an order against base samples.
 
     The boxes are its half-width in the blocks the pilot is cut into. The
-    points are the whole pilot and ``c / sqrt(n)`` beyond it, with the
-    range of ``c`` as error bars. The horizontal line is the target.
+    points are the whole pilot and ``c / sqrt(n)`` beyond it, with the range of
+    ``c`` as error bars. The horizontal line is the target.
+
+    Parameters
+    ----------
+    result : Result
+        From :func:`saconfidence.estimate`.
+    order : {"ST", "S1", "S2"}
+        Total, first or second order.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw on. The current axes if not given.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
     """
     ax = ax or plt.gca()
     w = result.widest().loc[order]
@@ -47,10 +60,20 @@ def scaling(result, order="ST", ax=None):
 
 
 def parameters(result, ax=None, lines=6):
-    """The widest interval against model runs, as parameters are left out.
+    """Plot the widest interval against model runs, as parameters are left out.
 
-    Parameters are dropped as in :meth:`Result.runs`. At most
-    ``lines`` numbers of parameters are drawn.
+    Parameters
+    ----------
+    result : Result
+        From :func:`saconfidence.estimate`.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw on. The current axes if not given.
+    lines : int
+        The most numbers of parameters to draw.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
     """
     ax = ax or plt.gca()
     r = result.runs()

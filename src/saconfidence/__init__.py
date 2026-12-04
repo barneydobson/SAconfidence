@@ -1,4 +1,4 @@
-"""saconfidence: how many model runs do Sobol sensitivity indices need?"""
+"""Estimate how many model runs Sobol sensitivity indices need."""
 
 from .core import Result, estimate, sample
 

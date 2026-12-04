@@ -19,10 +19,27 @@ MIN_BLOCK = 32  # the smallest block of base samples that is analysed
 
 
 def sample(problem, n=256, calc_second_order=True, seed=0):
-    """SALib's scrambled Sobol sample of ``n`` base samples, a power of two.
+    """Draw the pilot sample: SALib's scrambled Sobol sample.
 
     With one seed, a larger sample starts with the rows of a smaller one, so
     the pilot runs are the first runs of the full sample.
+
+    Parameters
+    ----------
+    problem : dict
+        A SALib problem.
+    n : int
+        Number of base samples, a power of two.
+    calc_second_order : bool
+        Include the runs that second-order indices need.
+    seed : int
+        Seed of the sample.
+
+    Returns
+    -------
+    numpy.ndarray
+        One row for each model run: ``n * (2D + 2)`` rows for ``D`` parameters,
+        or ``n * (D + 2)`` without second order.
     """
     return _sample.sample(problem, n, calc_second_order=calc_second_order, scramble=True, seed=seed)
 
@@ -30,13 +47,39 @@ def sample(problem, n=256, calc_second_order=True, seed=0):
 def estimate(problem, Y, target=0.05, calc_second_order=True, conf_level=0.95, num_resamples=200, seed=0):
     """Estimate the sample size Sobol indices need, from pilot model output.
 
-    ``Y`` is the model output for a SALib Sobol sample of ``problem``, in
-    sample order. ``target`` is the half-width the confidence intervals should
-    reach. The other arguments are those of ``SALib.analyze.sobol.analyze``.
-
     The pilot is analysed whole and in disjoint blocks of half, a quarter and
-    an eighth of its size. The whole pilot gives ``c``. The spread of ``c``
-    between blocks, scaled to the size of the pilot, gives its range.
+    an eighth of its size. The whole pilot gives the constant ``c`` of
+    ``half-width = c / sqrt(n)``. The spread of ``c`` between blocks, scaled to
+    the size of the pilot, gives its range.
+
+    Parameters
+    ----------
+    problem : dict
+        A SALib problem.
+    Y : array_like
+        Model output for a SALib Sobol sample of the problem, in sample order.
+    target : float
+        The half-width the confidence intervals should reach.
+    calc_second_order : bool
+        Whether the sample was drawn with second order.
+    conf_level : float
+        Confidence level of the intervals.
+    num_resamples : int
+        Bootstrap resamples in each SALib analysis.
+    seed : int
+        Seed of the bootstrap.
+
+    Returns
+    -------
+    Result
+        Print it for the sample size needed, or call its ``plot``.
+
+    Examples
+    --------
+    >>> X = sample(problem, 256)
+    >>> Y = Ishigami.evaluate(X)
+    >>> result = estimate(problem, Y, target=0.05)
+    >>> print(result)
     """
     Y = np.asarray(Y, dtype=float).ravel()
     names = list(dict.fromkeys(problem.get("groups") or problem["names"]))
@@ -86,10 +129,22 @@ def estimate(problem, Y, target=0.05, calc_second_order=True, conf_level=0.95, n
 class Result:
     """What the pilot shows. Print it for the sample size needed.
 
-    ``indices`` has a row for each index: its value and half-width in the
-    pilot, the constant ``c`` of ``half-width = c / sqrt(n)`` with its range,
-    and the fitted slope of log half-width on log n, where -0.5 is assumed.
-    ``tested`` has every block analysed. Set ``target`` for another half-width.
+    Attributes
+    ----------
+    names : list
+        Parameter names, or group names if the problem has groups.
+    n : int
+        Base samples in the pilot.
+    calc_second_order : bool
+        Whether the pilot has second order.
+    target : float
+        The half-width to reach. Set it to ask for another.
+    tested : pandas.DataFrame
+        Every index in every block analysed.
+    indices : pandas.DataFrame
+        A row for each index: its value and half-width in the pilot, the
+        constant ``c`` with its range, and the fitted slope of log half-width
+        on log ``n``, where -0.5 is assumed.
     """
 
     names: list
@@ -100,9 +155,19 @@ class Result:
     indices: pd.DataFrame
 
     def widest(self, keep=None):
-        """The widest interval of each order, and the base samples ``n`` it needs.
+        """Find the widest interval of each order and the base samples it needs.
 
-        ``keep`` limits it to the indices of those parameters.
+        Parameters
+        ----------
+        keep : list, optional
+            Only look at the indices of these parameters.
+
+        Returns
+        -------
+        pandas.DataFrame
+            A row for each order: the index, its half-width, ``c`` with its
+            range, and the base samples ``n`` that reach the target, with
+            their range ``n_lo`` to ``n_hi``.
         """
         d = self.indices
         if keep is not None:
@@ -115,13 +180,24 @@ class Result:
         return out
 
     def runs(self, drop=None):
-        """Model runs needed, with all parameters and as they are left out.
+        """Count the model runs needed, with all parameters and with fewer.
 
-        Parameters are dropped least influential first, by total-order index in
-        the pilot, or in the order of ``drop``. This assumes that fixing a
-        parameter leaves the other indices and their intervals as they are,
-        which holds when ``dropped_ST``, the sum of the total-order indices
-        dropped, is small. ``n_pow2`` is ``n`` rounded up to a power of two.
+        Leaving a parameter out assumes that the other indices and their
+        intervals stay as they are. That holds while ``dropped_ST``, the sum of
+        the total-order indices left out, is small.
+
+        Parameters
+        ----------
+        drop : list, optional
+            Parameters to leave out, in order. By default the least
+            influential goes first, by total-order index in the pilot.
+
+        Returns
+        -------
+        pandas.DataFrame
+            A row for each number of parameters and design: the base samples
+            ``n`` with their range, ``n_pow2`` (``n`` rounded up to a power of
+            two) and the model ``runs`` that takes.
         """
         st = self.indices[self.indices["order"] == "ST"].set_index("label")["value"]
         drop = list(st.sort_values().index if drop is None else drop)
@@ -142,6 +218,7 @@ class Result:
         return out
 
     def __str__(self):
+        """Return both tables as text."""
         per = (2 if self.calc_second_order else 1) * len(self.names) + 2
         whole = dict.fromkeys(("n", "n_lo", "n_hi", "n_pow2", "runs"), "{:,.0f}".format)
         widest = self.widest()[["label", "halfwidth", "slope", "n", "n_lo", "n_hi"]]
@@ -154,7 +231,17 @@ class Result:
         )
 
     def plot(self, ax=None):
-        """One panel for each order and one for fewer parameters. Returns the axes."""
+        """Plot the scaling of each order and the effect of fewer parameters.
+
+        Parameters
+        ----------
+        ax : sequence of matplotlib.axes.Axes, optional
+            One axes for each order and one more. Made if not given.
+
+        Returns
+        -------
+        sequence of matplotlib.axes.Axes
+        """
         import matplotlib.pyplot as plt
 
         from .plotting import parameters, scaling
