@@ -15,11 +15,11 @@ from SALib.sample import sobol as _sample
 from scipy import stats
 
 ORDER_NAMES = {"ST": "Total order", "S1": "First order", "S2": "Second order"}
-MIN_BLOCK = 32  # the smallest block of base samples that is analysed
+MIN_BLOCK = 8  # the smallest block of base samples that is analysed
 GROUPS = 8  # the pilot is analysed with each eighth left out, so it needs this many base samples
 
 
-def sample(problem, n=256, calc_second_order=True, seed=0):
+def sample(problem, n=16, calc_second_order=True, seed=0):
     """Draw the pilot sample: SALib's scrambled Sobol sample.
 
     With one seed, a larger sample starts with the rows of a smaller one, so
@@ -51,8 +51,8 @@ def estimate(problem, Y, target=0.05, calc_second_order=True, conf_level=0.95, n
     The whole pilot gives the constant ``c`` of ``half-width = c / sqrt(n)``.
     Analysing it again with each eighth left out in turn (a jackknife) shows
     how much ``c`` could move, pooled over the indices of an order: its range.
-    Disjoint blocks of half, a quarter and an eighth of a pilot of 64 base
-    samples or more are analysed too, to check the rule.
+    To check the rule, the pilot is also analysed in disjoint blocks of half,
+    a quarter and an eighth of its size, no smaller than 8 base samples.
 
     Parameters
     ----------
@@ -79,7 +79,7 @@ def estimate(problem, Y, target=0.05, calc_second_order=True, conf_level=0.95, n
 
     Examples
     --------
-    >>> X = sample(problem, 256)
+    >>> X = sample(problem, 16)
     >>> Y = Ishigami.evaluate(X)
     >>> result = estimate(problem, Y, target=0.05)
     >>> print(result)
@@ -158,8 +158,8 @@ class Result:
     indices : pandas.DataFrame
         A row for each index: its value and half-width in the pilot, the
         constant ``c`` with its range, and the fitted slope of log half-width
-        on log ``n``, where -0.5 is assumed. A pilot under 64 base samples has
-        no slope.
+        on log ``n``, where -0.5 is assumed. A pilot of 8 base samples has no
+        slope.
     """
 
     names: list

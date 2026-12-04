@@ -22,10 +22,9 @@ def _axes(ax, target, **labels):
 def scaling(result, order="ST", ax=None):
     """Plot the widest interval of an order against base samples.
 
-    The boxes are its half-width in the blocks that a pilot of 64 base samples
-    or more is cut into. The points are the whole pilot and ``c / sqrt(n)``
-    beyond it, with the range of ``c`` as error bars. The horizontal line is
-    the target.
+    The boxes are its half-width in the blocks the pilot is cut into. The
+    points are the whole pilot and ``c / sqrt(n)`` beyond it, with the range of
+    ``c`` as error bars. The horizontal line is the target.
 
     Parameters
     ----------
@@ -55,7 +54,7 @@ def scaling(result, order="ST", ax=None):
     doublings = np.clip(np.nan_to_num(np.ceil(np.log2(w["n"] / result.n)), nan=1, posinf=12), 1, 12)
     n = result.n * 2.0 ** np.arange(doublings + 1)
     lo, y, hi = (w[c] / np.sqrt(n) for c in ("c_lo", "c", "c_hi"))
-    ax.errorbar(n, y, yerr=[y - lo, hi - y], marker="o", capsize=3)
+    ax.errorbar(n, y, yerr=[y - lo, hi - y], marker="o", capsize=3, label="Predicted")
     ax.set_xscale("log", base=2)
     ax.xaxis.set_major_formatter("{x:.0f}")
     return _axes(ax, result.target, xlabel="Base samples", title=ORDER_NAMES[order])

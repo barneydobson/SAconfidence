@@ -106,9 +106,11 @@ def test_bad_input():
             sac.estimate(ISHIGAMI, Y)
 
 
-def test_pilot_of_8():
-    """Too small to cut into blocks, so the plot has no boxes and there is no slope."""
-    r = sac.estimate(ISHIGAMI, Ishigami.evaluate(sac.sample(ISHIGAMI, 8, seed=1)), seed=1)
+def test_small_pilots():
+    """A pilot of 16 is cut into two blocks of 8. A pilot of 8 is not cut, so it has no boxes and no slope."""
+    Y = Ishigami.evaluate(sac.sample(ISHIGAMI, seed=1))
+    assert list(sac.estimate(ISHIGAMI, Y, seed=1).tested["size"].value_counts()[[16, 8]]) == [9, 18]
+    r = sac.estimate(ISHIGAMI, Y[: 8 * 8], seed=1)
     assert set(r.tested["size"]) == {8} and r.indices["slope"].isna().all()
     w = r.widest()
     assert (0 < w["n_lo"]).all() and (w["n_lo"] < w["n"]).all() and (w["n"] < w["n_hi"]).all()
