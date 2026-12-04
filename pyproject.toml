@@ -1,10 +1,10 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
 name = "saconfidence"
-version = "0.1.0"
+dynamic = ["version"]
 description = "How many model runs do Sobol sensitivity indices need? Estimated from a small pilot sample with SALib."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,6 +17,9 @@ doc = ["mkdocs-material", "mkdocstrings[python]", "mkdocs-include-markdown-plugi
 [project.urls]
 Documentation = "https://barneydobson.github.io/SAconfidence"
 Repository = "https://github.com/barneydobson/SAconfidence"
+
+[tool.hatch.version]
+source = "vcs"  # the version is the git tag of the release
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/saconfidence"]
