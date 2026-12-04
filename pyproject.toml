@@ -8,19 +8,25 @@ version = "0.1.0"
 description = "How many model runs do Sobol sensitivity indices need? Estimated from a small pilot sample with SALib."
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["SALib>=1.5", "numpy", "scipy", "pandas", "matplotlib"]
+dependencies = ["SALib>=1.5", "numpy", "scipy", "pandas", "matplotlib>=3.6"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "pytest-cov", "pre-commit", "ruff"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/saconfidence"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--cov=saconfidence --cov-report=term-missing"
 
 [tool.ruff]
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP"]
+select = ["D", "E", "F", "I", "UP"]
+pydocstyle.convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]
+"examples/*" = ["D"]
