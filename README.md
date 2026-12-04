@@ -1,12 +1,29 @@
 # SAconfidence
 
-How many model runs does your model need to get converged Sobol sensitivity indices need?
-SAconfidence estimates that from a small pilot, using [SALib](https://salib.readthedocs.io).
+How many model runs does your model need to get converged Sobol sensitivity
+indices? SAconfidence estimates that from a small pilot, using
+[SALib](https://salib.readthedocs.io).
 
-The half-width of the confidence interval on a Sobol index falls as
-`1 / sqrt(n)` with the number of base samples `n`. A pilot of a few hundred base
-samples measures the constant `c` in `half-width = c / sqrt(n)`. Then
-`n = (c / target)**2` base samples give intervals as narrow as the target.
+A Sobol index is the share of the variation in a model output that is due to a
+parameter: on its own (first order, `S1`), with all its interactions (total
+order, `ST`), or through its interaction with one other parameter (second
+order, `S2`).
+
+SALib estimates the indices from a sample of model runs, so each has a 95%
+confidence interval, such as 0.56 ± 0.08. The number after the ± is the
+half-width: the true value is probably within that distance of the estimate.
+The indices are converged when every half-width is below a target you choose.
+
+![One index and its confidence interval at four sample sizes](docs/half_width.png)
+
+The sample is built from `n` base samples. Each costs `D + 2` model runs for `D`
+parameters, or `2D + 2` if you want second-order indices. The half-width falls
+in proportion to `1 / sqrt(n)`, so four times the runs halve it, as in the
+figure.
+
+That rule is why a small pilot is enough. A pilot of a few hundred base samples
+measures every half-width, and the rule gives the `n` at which the widest one
+reaches the target.
 
 This is a draft (version 0.1.0) and is not on PyPI. Install it with
 `pip install -e .`.
@@ -39,7 +56,7 @@ Pilot of 256 base samples, 4,608 model runs. Target half-width 0.05.
 
 Widest interval of each order, and the base samples n it needs:
          label  halfwidth  slope     n  n_lo  n_hi
-order                                             
+order
 ST          x1      0.167 -0.408 2,868 1,503 5,469
 S1          x1      0.143 -0.465 2,108 1,250 3,557
 S2     x1 × x2      0.176 -0.517 3,159 2,140 4,662
@@ -62,29 +79,28 @@ Model runs needed, as the least influential parameters are left out:
           2      x3       0.041     with second order 3,159 2,140 5,469  4,096 24,576
 ```
 
-The first table is the widest interval of each order: its half-width in the
-pilot and the base samples `n` it needs, with a range. `slope` is the fitted
-slope of log half-width on log `n`, where -0.5 is assumed.
+The first table has a row for each order. `label` is the index with the widest
+interval, `halfwidth` is its half-width in the pilot, and `n` is the base
+samples that would bring it down to the target, somewhere between `n_lo` and
+`n_hi`. `slope` checks the rule: it is measured inside the pilot and should be
+near -0.5.
 
-The second table is the cost. `n_pow2` is `n` rounded up to a power of two, and
-`runs` is the model runs that takes. The rows after the first two leave
-parameters out, least influential first. That assumes the other indices stay as
-they are, which holds while `dropped_ST`, the sum of the total-order indices
-dropped, is small.
+The second table is the cost. Sobol samples should be a power of two, so
+`n_pow2` is `n` rounded up to one, and `runs` is the model runs that takes. The
+later rows show what leaving parameters out would save, least influential
+first. That assumes the other indices do not change, which holds while
+`dropped_ST`, the sum of the total-order indices left out, is small.
 
 It draws:
 
 ![Figure for the Sobol G function](docs/sobol_g.png)
 
-Each of the first three panels is the widest interval of one order. The boxes
-are its half-width in blocks of 32, 64 and 128 base samples inside the pilot.
-The points are the whole pilot and `c / sqrt(n)` beyond it, with the range of
-`c` as error bars. The horizontal line is the target. The last panel is the
-widest interval against model runs when fewer parameters are kept.
-
-`result.indices` has every index and `result.tested` every block analysed.
-`result.plot()` returns the axes, and `saconfidence.plotting` has the function
-for each panel.
+Each of the first three panels follows the widest interval of one order. The
+boxes are its half-width when the pilot is cut into pieces of 32, 64 and 128
+base samples, which is how the rule is checked. The points are the whole pilot
+and the rule's prediction beyond it, with error bars for how uncertain that is.
+The horizontal line is the target. The last panel shows the same prediction
+against model runs when fewer parameters are kept.
 
 ## How well it works
 
@@ -102,16 +118,16 @@ functions and all three orders.
 The sample size goes with the square of the ratio, so a pilot of 256 gives it
 within about 0.5 to 1.6 times, and a pilot of 64 within about a factor of two.
 
-`examples/check_fewer_parameters.py` does the same for the projection to fewer
-parameters, on the Sobol G function. The ratio is 0.84 to 1.19.
+`examples/check_fewer_parameters.py` does the same for leaving parameters out,
+on the Sobol G function. The ratio is 0.84 to 1.19.
 
 ## Limits
 
-- It predicts the bootstrap intervals that SALib reports.
+- It predicts the confidence intervals that SALib reports, which SALib gets by
+  resampling the model runs (a bootstrap).
 - The range is too narrow for outputs with heavy tails. For the Ishigami
   function it held the measured value in 80 to 90% of seeds with pilots of 256
   and 512, where 95% is intended.
 - A pilot needs at least 64 base samples.
 - It takes one output at a time. For several, use the largest sample size.
-- The projection to fewer parameters has only been tested where the dropped
-  parameters matter little.
+- Leaving parameters out has only been tested where they matter little.
