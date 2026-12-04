@@ -14,7 +14,7 @@ import saconfidence as sac
 
 problem = {"num_vars": 8, "names": [f"x{i + 1}" for i in range(8)], "bounds": [[0, 1]] * 8}
 
-X = sac.sample(problem, 256, seed=1)  # 256 * (2 * 8 + 2) = 4,608 model runs
+X = sac.sample(problem, 16, seed=1)  # 16 * (2 * 8 + 2) = 288 model runs
 result = sac.estimate(problem, Sobol_G.evaluate(X), seed=1)
 print(result)
 result.plot()

@@ -21,9 +21,9 @@ parameters, or `2D + 2` if you want second-order indices. The half-width falls
 in proportion to `1 / sqrt(n)`, so four times the runs halve it, as in the
 figure.
 
-That rule is why a small pilot is enough. A pilot of a few hundred base samples
-measures every half-width, and the rule gives the `n` at which the widest one
-reaches the target.
+That rule is why a tiny pilot is enough. A pilot of 16 base samples measures
+every half-width, and the rule gives the `n` at which the widest one reaches
+the target.
 
 This is a draft (version 0.1.0) and is not on PyPI. Install it with
 `pip install -e .`. The functions are described in the
@@ -36,7 +36,7 @@ import saconfidence as sac
 
 problem = {"num_vars": 3, "names": ["x1", "x2", "x3"], "bounds": [[0, 1]] * 3}
 
-X = sac.sample(problem, 256)  # SALib's Sobol sample, 256 base samples
+X = sac.sample(problem, 16)  # SALib's Sobol sample, 16 base samples
 Y = my_model(X)  # one output for each row
 result = sac.estimate(problem, Y, target=0.05)
 
@@ -49,35 +49,35 @@ intervals should reach.
 
 ## Output
 
-`python examples/sobol_g.py` runs the Sobol G function with eight parameters. It
-prints:
+`python examples/sobol_g.py` takes a pilot of 16 base samples of the Sobol G
+function with eight parameters. It prints:
 
 ```text
-Pilot of 256 base samples, 4,608 model runs. Target half-width 0.05.
+Pilot of 16 base samples, 288 model runs. Target half-width 0.05.
 
 Widest interval of each order, and the base samples n it needs:
-         label  halfwidth  slope     n  n_lo  n_hi
+         label  halfwidth  slope     n  n_lo   n_hi
 order
-ST          x1      0.167 -0.408 2,868 1,398 5,880
-S1          x1      0.143 -0.465 2,108 1,174 3,787
-S2     x1 × x2      0.176 -0.517 3,159 1,693 5,895
+ST          x1      0.625 -0.449 2,497   452 13,808
+S1          x1      0.555 -0.568 1,970   354 10,973
+S2     x1 × x2      1.154 -0.773 8,527 1,744 41,698
 
 Model runs needed, as the least influential parameters are left out:
- parameters dropped  dropped_ST                design     n  n_lo  n_hi n_pow2   runs
-          8               0.000 first and total order 2,868 1,398 5,880  4,096 40,960
-          8               0.000     with second order 3,159 1,693 5,895  4,096 73,728
-          7      x7       0.000 first and total order 2,868 1,398 5,880  4,096 36,864
-          7      x7       0.000     with second order 3,159 1,693 5,895  4,096 65,536
-          6      x6       0.000 first and total order 2,868 1,398 5,880  4,096 32,768
-          6      x6       0.000     with second order 3,159 1,693 5,895  4,096 57,344
-          5      x5       0.000 first and total order 2,868 1,398 5,880  4,096 28,672
-          5      x5       0.000     with second order 3,159 1,693 5,895  4,096 49,152
-          4      x8       0.000 first and total order 2,868 1,398 5,880  4,096 24,576
-          4      x8       0.000     with second order 3,159 1,693 5,895  4,096 40,960
-          3      x4       0.011 first and total order 2,868 1,398 5,880  4,096 20,480
-          3      x4       0.011     with second order 3,159 1,693 5,895  4,096 32,768
-          2      x3       0.041 first and total order 2,868 1,398 5,880  4,096 16,384
-          2      x3       0.041     with second order 3,159 1,693 5,895  4,096 24,576
+ parameters dropped  dropped_ST                design     n  n_lo   n_hi n_pow2    runs
+          8               0.000 first and total order 2,497   452 13,808  4,096  40,960
+          8               0.000     with second order 8,527 1,744 41,698 16,384 294,912
+          7      x8       0.000 first and total order 2,497   452 13,808  4,096  36,864
+          7      x8       0.000     with second order 8,527 1,744 41,698 16,384 262,144
+          6      x7       0.000 first and total order 2,497   452 13,808  4,096  32,768
+          6      x7       0.000     with second order 8,527 1,744 41,698 16,384 229,376
+          5      x6       0.000 first and total order 2,497   452 13,808  4,096  28,672
+          5      x6       0.000     with second order 8,527 1,744 41,698 16,384 196,608
+          4      x5       0.000 first and total order 2,497   452 13,808  4,096  24,576
+          4      x5       0.000     with second order 8,527 1,744 41,698 16,384 163,840
+          3      x4       0.012 first and total order 2,497   452 13,808  4,096  20,480
+          3      x4       0.012     with second order 8,527 1,744 41,698 16,384 131,072
+          2      x3       0.042 first and total order 2,497   452 13,808  4,096  16,384
+          2      x3       0.042     with second order 8,527 1,744 41,698 16,384  98,304
 ```
 
 The first table has a row for each order. `label` is the index with the widest
@@ -85,7 +85,7 @@ interval, `halfwidth` is its half-width in the pilot, and `n` is the base
 samples that would bring it down to the target, somewhere between `n_lo` and
 `n_hi`. That range comes from analysing the pilot eight more times, each with a
 different eighth of it left out. `slope` checks the rule: it is measured inside
-the pilot and should be near -0.5.
+the pilot and should be near -0.5, though a small pilot measures it roughly.
 
 The second table is the cost. Sobol samples should be a power of two, so
 `n_pow2` is `n` rounded up to one, and `runs` is the model runs that takes. The
@@ -98,55 +98,54 @@ It draws:
 ![Figure for the Sobol G function](docs/sobol_g.png)
 
 Each of the first three panels follows the widest interval of one order. The
-boxes are its half-width when the pilot is cut into pieces of 32, 64 and 128
-base samples, which is how the rule is checked. The points are the whole pilot
-and the rule's prediction beyond it, with error bars for how uncertain that is.
-The horizontal line is the target. The last panel shows the same prediction
-against model runs when fewer parameters are kept.
+box is its half-width in each half of the pilot, 8 base samples. The points are
+the whole pilot, 16 base samples, and the rule's prediction beyond it, with
+error bars for how uncertain that is. The horizontal line is the target. The
+last panel shows the same prediction against model runs when fewer parameters
+are kept.
 
 ## How well it works
 
-`examples/check_scaling.py` compares the pilot's prediction with the half-width
-SALib reports at 4,096 base samples, over 20 seeds of the Ishigami and Sobol G
-functions and all three orders.
+`python examples/sobol_g_measured.py` draws the same figure and adds, as
+crosses, the half-widths that SALib measures as the sample grows to 4,096 base
+samples:
 
-| Pilot, base samples | Predicted over measured half-width, 5% to 95% | Measured value inside the range |
-| --- | --- | --- |
-| 8 | 0.36 to 2.12 | 100% |
-| 16 | 0.41 to 1.86 | 90 to 100% |
-| 32 | 0.55 to 1.48 | 90 to 100% |
-| 64 | 0.68 to 1.37 | 95 to 100% |
-| 128 | 0.70 to 1.38 | 90 to 100% |
-| 256 | 0.73 to 1.28 | 90 to 100% |
-| 512 | 0.79 to 1.20 | 100% |
+![The same figure with the measured half-widths](docs/sobol_g_measured.png)
 
-The sample size goes with the square of the ratio, so a pilot of 256 gives it
-within about 0.5 to 1.6 times, a pilot of 64 within about a factor of two, and
-a pilot of 8 within about 0.1 to 4.5 times.
+The crosses follow the prediction and stay inside the error bars.
 
-Even 8 base samples give a first answer. `python examples/small_pilot.py` takes
-the first 8 base samples of the pilot above, 144 model runs, and adds the
-half-widths that SALib measures at larger samples as crosses:
+A larger pilot gives the same answer with narrower error bars. From 16 base
+samples the total order needs 2,497, somewhere between 452 and 13,808. From 256
+it needs 2,868, somewhere between 1,398 and 5,880.
 
-![Figure for a pilot of 8 base samples](docs/small_pilot.png)
+`examples/check_scaling.py` compares the prediction with the half-width
+measured at 4,096 base samples, over 20 seeds of the Ishigami and Sobol G
+functions.
 
-The prediction follows the crosses, but its range is wide. For the total order
-it gives 997 base samples, somewhere between 25 and 40,483, where the pilot of
-256 gave 2,868. A pilot this small is not cut into pieces, so it has no boxes.
+| Pilot, base samples | Predicted over measured half-width, 5% to 95% |
+| --- | --- |
+| 8 | 0.36 to 2.12 |
+| 16 | 0.41 to 1.86 |
+| 64 | 0.68 to 1.37 |
+| 256 | 0.73 to 1.28 |
+
+The sample size goes with the square of the ratio, so a pilot of 16 gives it
+within about 0.2 to 3.5 times, and a pilot of 256 within about 0.5 to 1.6
+times.
 
 `examples/check_fewer_parameters.py` does the same for leaving parameters out,
-on the Sobol G function. The ratio is 0.84 to 1.19.
+with a pilot of 256 of the Sobol G function. The ratio is 0.84 to 1.19.
 
 ## Limits
 
 - It predicts the confidence intervals that SALib reports, which SALib gets by
   resampling the model runs (a bootstrap).
-- The range should hold the measured value 95% of the time. For the Ishigami
-  function, whose output has heavy tails, it did so in 90% of seeds at some
-  pilot sizes.
-- A pilot needs at least 8 base samples, and 64 for the boxes and the slope.
-  With 8, the total-order half-width of the Ishigami function was predicted a
-  third too small.
+- The error bars should hold the measured value 95% of the time. For the
+  Ishigami function, whose output has heavy tails, they did so in 90% of seeds
+  at some pilot sizes.
+- A pilot needs at least 8 base samples, and 16 for the box. With these, the
+  total-order half-width of the Ishigami function was predicted too small: by a
+  third with 8 and a fifth with 16.
 - It takes one output at a time. For several, use the largest sample size.
 - Leaving parameters out has only been tested where they matter little.
 
