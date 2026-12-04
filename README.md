@@ -1,5 +1,7 @@
 # SAconfidence
 
+_Don't be the person who doesn't check their error bars..._
+
 How many model runs does your model need to get converged Sobol sensitivity
 indices? SAconfidence estimates that from a small pilot, using
 [SALib](https://salib.readthedocs.io).
@@ -14,7 +16,7 @@ confidence interval, such as 0.56 ± 0.08. The number after the ± is the
 half-width: the true value is probably within that distance of the estimate.
 The indices are converged when every half-width is below a target you choose.
 
-![One index and its confidence interval at four sample sizes](docs/half_width.png)
+[![One index and its confidence interval at four sample sizes](docs/half_width.png)](half_width)
 
 The sample is built from `n` base samples. Each costs `D + 2` model runs for `D`
 parameters, or `2D + 2` if you want second-order indices. The half-width falls
@@ -103,6 +105,13 @@ and in the whole pilot (16), where the whiskers show how uncertain it is. The
 points are the rule's prediction beyond the pilot, with the same uncertainty as
 error bars. The horizontal line is the target. The last panel shows the same
 prediction against model runs when fewer parameters are kept.
+
+### Disappointed?
+
+Global sensitivity analysis is expensive. However, just because a half-width
+is not below 5%, it doesn't mean you can't say with confidence that something is
+sensitive. `x1` [above](half_width) is still greater than 0 even with the a
+large half-width: _no more runs needed!_
 
 ## How well it works
 
