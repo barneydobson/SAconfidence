@@ -97,20 +97,20 @@ It draws:
 
 ![Figure for the Sobol G function](docs/sobol_g.png)
 
-Each of the first three panels follows the widest interval of one order. The
-box is its half-width in each half of the pilot, 8 base samples. The points are
-the whole pilot, 16 base samples, and the rule's prediction beyond it, with
-error bars for how uncertain that is. The horizontal line is the target. The
-last panel shows the same prediction against model runs when fewer parameters
-are kept.
+Each of the first three panels is one order. The boxes are the half-widths of
+all its indices, in the two halves of the pilot (8 base samples) and in the
+whole pilot (16). Those under a tenth of the target are off the bottom. The
+points are the rule's prediction for the widest interval, with error bars for
+how uncertain that is. The horizontal line is the target. The last panel shows
+the same prediction against model runs when fewer parameters are kept.
 
 ## How well it works
 
-`python examples/sobol_g_measured.py` draws the same figure and adds, as
-crosses, the half-widths that SALib measures as the sample grows to 4,096 base
-samples:
+`python examples/sobol_g_measured.py` draws the first three panels again and
+adds, as crosses, the widest half-width that SALib measures as the sample grows
+to 4,096 base samples:
 
-![The same figure with the measured half-widths](docs/sobol_g_measured.png)
+![The same panels with the measured half-widths](docs/sobol_g_measured.png)
 
 The crosses follow the prediction and stay inside the error bars.
 
@@ -133,9 +133,6 @@ The sample size goes with the square of the ratio, so a pilot of 16 gives it
 within about 0.2 to 3.5 times, and a pilot of 256 within about 0.5 to 1.6
 times.
 
-`examples/check_fewer_parameters.py` does the same for leaving parameters out,
-with a pilot of 256 of the Sobol G function. The ratio is 0.84 to 1.19.
-
 ## Limits
 
 - It predicts the confidence intervals that SALib reports, which SALib gets by
@@ -143,11 +140,13 @@ with a pilot of 256 of the Sobol G function. The ratio is 0.84 to 1.19.
 - The error bars should hold the measured value 95% of the time. For the
   Ishigami function, whose output has heavy tails, they did so in 90% of seeds
   at some pilot sizes.
-- A pilot needs at least 8 base samples, and 16 for the box. With these, the
-  total-order half-width of the Ishigami function was predicted too small: by a
-  third with 8 and a fifth with 16.
+- A pilot needs at least 8 base samples. With 8 or 16, the total-order
+  half-width of the Ishigami function was predicted too small: by a third with
+  8 and a fifth with 16.
 - It takes one output at a time. For several, use the largest sample size.
-- Leaving parameters out has only been tested where they matter little.
+- Leaving parameters out has only been tested where they matter little. There,
+  `examples/check_fewer_parameters.py` gives a predicted over measured
+  half-width of 0.84 to 1.19, from a pilot of 256.
 
 ## Development
 
