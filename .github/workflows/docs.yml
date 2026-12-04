@@ -1,0 +1,20 @@
+name: Docs
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v7
+        with:
+          activate-environment: true
+          python-version: '3.14'
+      - run: uv pip install -e ".[doc]"
+      - run: mkdocs gh-deploy --force
