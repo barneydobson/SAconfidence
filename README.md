@@ -16,7 +16,7 @@ confidence interval, such as 0.56 ± 0.08. The number after the ± is the
 half-width: the true value is probably within that distance of the estimate.
 The indices are converged when every half-width is below a target you choose.
 
-![One index and its confidence interval at four sample sizes](docs/half_width.png)
+![One index and its confidence interval at four sample sizes](https://raw.githubusercontent.com/barneydobson/SAconfidence/main/docs/half_width.png)
 
 The sample is built from `n` base samples. Each costs `D + 2` model runs for `D`
 parameters, or `2D + 2` if you want second-order indices. The half-width falls
@@ -27,9 +27,8 @@ That rule is why a tiny pilot is enough. A pilot of 16 base samples measures
 every half-width, and the rule gives the `n` at which the widest one reaches
 the target.
 
-This is a draft (version 0.1.0) and is not on PyPI. Install it with
-`pip install -e .`. The functions are described in the
-[documentation](https://barneydobson.github.io/SAconfidence).
+This is a draft. Install it with `pip install saconfidence`. The functions are
+described in the [documentation](https://barneydobson.github.io/SAconfidence).
 
 ## Use
 
@@ -97,7 +96,7 @@ first. That assumes the other indices do not change, which holds while
 
 It draws:
 
-![Figure for the Sobol G function](docs/sobol_g.png)
+![Figure for the Sobol G function](https://raw.githubusercontent.com/barneydobson/SAconfidence/main/docs/sobol_g.png)
 
 Each of the first three panels follows the widest interval of one order. The
 boxes are its half-width inside the pilot: in the two halves (8 base samples)
@@ -119,7 +118,7 @@ large half-width: _no more runs needed!_
 adds, as crosses, the widest half-width that SALib measures as the sample grows
 to 4,096 base samples:
 
-![The same panels with the measured half-widths](docs/sobol_g_measured.png)
+![The same panels with the measured half-widths](https://raw.githubusercontent.com/barneydobson/SAconfidence/main/docs/sobol_g_measured.png)
 
 The crosses follow the prediction and stay inside the error bars.
 
