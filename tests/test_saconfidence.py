@@ -107,7 +107,7 @@ def test_bad_input():
 
 
 def test_small_pilots():
-    """A pilot of 16 is cut into two blocks of 8. A pilot of 8 is not cut, so it has no boxes and no slope."""
+    """A pilot of 16 is cut into two blocks of 8. A pilot of 8 is not cut, so it has no slope."""
     Y = Ishigami.evaluate(sac.sample(ISHIGAMI, seed=1))
     assert list(sac.estimate(ISHIGAMI, Y, seed=1).tested["size"].value_counts()[[16, 8]]) == [9, 18]
     r = sac.estimate(ISHIGAMI, Y[: 8 * 8], seed=1)

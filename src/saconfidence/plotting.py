@@ -12,7 +12,7 @@ def _axes(ax, target, **labels):
     ax.axhline(target, color="k", lw=0.8)
     ax.grid(True)
     ax.set_axisbelow(True)
-    ax.set(yscale="log", ylabel="Widest interval half-width", **labels)
+    ax.set(yscale="log", **labels)
     ax.yaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
     ax.yaxis.set_major_formatter("{x:g}")
     ax.yaxis.set_minor_formatter("")
@@ -20,11 +20,13 @@ def _axes(ax, target, **labels):
 
 
 def scaling(result, order="ST", ax=None):
-    """Plot the widest interval of an order against base samples.
+    """Plot the interval half-widths of an order against base samples.
 
-    The boxes are its half-width in the blocks the pilot is cut into. The
-    points are the whole pilot and ``c / sqrt(n)`` beyond it, with the range of
-    ``c`` as error bars. The horizontal line is the target.
+    The boxes are the half-widths of all its indices at each size the pilot
+    was analysed at: the whole pilot and the blocks it is cut into. The points
+    are ``c / sqrt(n)`` for the widest interval beyond the pilot, with the
+    range of ``c`` as error bars. The horizontal line is the target.
+    Half-widths under a tenth of the target are off the bottom of the axes.
 
     Parameters
     ----------
@@ -41,23 +43,25 @@ def scaling(result, order="ST", ax=None):
     """
     ax = ax or plt.gca()
     w = result.widest().loc[order]
-    t = result.tested[(result.tested["order"] == order) & (result.tested["label"] == w["label"])]
-    blocks = sorted(t["size"].unique())[:-1]
-    if blocks:
-        ax.boxplot(
-            [t.loc[t["size"] == m, "halfwidth"].dropna() for m in blocks],
-            positions=blocks,
-            widths=[0.4 * m for m in blocks],
-            whis=(0, 100),
-            manage_ticks=False,
-        )
+    t = result.tested[(result.tested["order"] == order) & (result.tested["halfwidth"] > 0)]
+    sizes = sorted(t["size"].unique())
+    ax.boxplot(
+        [t.loc[t["size"] == m, "halfwidth"] for m in sizes],
+        positions=sizes,
+        widths=[0.4 * m for m in sizes],
+        whis=(0, 100),
+        manage_ticks=False,
+    )
     doublings = np.clip(np.nan_to_num(np.ceil(np.log2(w["n"] / result.n)), nan=1, posinf=12), 1, 12)
-    n = result.n * 2.0 ** np.arange(doublings + 1)
+    n = result.n * 2.0 ** np.arange(1, doublings + 1)
     lo, y, hi = (w[c] / np.sqrt(n) for c in ("c_lo", "c", "c_hi"))
     ax.errorbar(n, y, yerr=[y - lo, hi - y], marker="o", capsize=3, label="Predicted")
     ax.set_xscale("log", base=2)
+    ax.set_xticks(np.concatenate([sizes, n])[(len(sizes) - 1) % 2 :: 2])  # every other size, with the pilot
     ax.xaxis.set_major_formatter("{x:.0f}")
-    return _axes(ax, result.target, xlabel="Base samples", title=ORDER_NAMES[order])
+    _axes(ax, result.target, xlabel="Base samples", ylabel="Interval half-width", title=ORDER_NAMES[order])
+    ax.set_ylim(bottom=max(ax.get_ylim()[0], result.target / 10))
+    return ax
 
 
 def parameters(result, ax=None, lines=6):
@@ -87,4 +91,5 @@ def parameters(result, ax=None, lines=6):
         ax.plot(runs, result.target * np.sqrt(n * p / runs), label=k)
     ax.legend(title="Parameters kept", loc="upper right", ncols=2)
     ax.set_xscale("log")
-    return _axes(ax, result.target, xlabel=f"Model runs, {r['design'].iloc[0]}", title="Fewer parameters")
+    labels = {"xlabel": f"Model runs, {r['design'].iloc[0]}", "ylabel": "Widest interval half-width"}
+    return _axes(ax, result.target, title="Fewer parameters", **labels)
