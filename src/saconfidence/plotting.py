@@ -8,8 +8,10 @@ from .core import ORDER_NAMES
 
 
 def _axes(ax, target, **labels):
-    """A line at the target, and a log y axis with plain numbers."""
+    """A line at the target, a grid, and a log y axis with plain numbers."""
     ax.axhline(target, color="k", lw=0.8)
+    ax.grid(True)
+    ax.set_axisbelow(True)
     ax.set(yscale="log", ylabel="Widest interval half-width", **labels)
     ax.yaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
     ax.yaxis.set_major_formatter("{x:g}")
