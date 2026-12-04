@@ -12,6 +12,11 @@ dependencies = ["SALib>=1.5", "numpy", "scipy", "pandas", "matplotlib>=3.6"]
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov", "pre-commit", "ruff"]
+doc = ["mkdocs-material", "mkdocstrings[python]", "mkdocs-include-markdown-plugin"]
+
+[project.urls]
+Documentation = "https://barneydobson.github.io/SAconfidence"
+Repository = "https://github.com/barneydobson/SAconfidence"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/saconfidence"]

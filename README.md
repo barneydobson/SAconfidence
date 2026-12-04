@@ -26,7 +26,8 @@ measures every half-width, and the rule gives the `n` at which the widest one
 reaches the target.
 
 This is a draft (version 0.1.0) and is not on PyPI. Install it with
-`pip install -e .`.
+`pip install -e .`. The functions are described in the
+[documentation](https://barneydobson.github.io/SAconfidence).
 
 ## Use
 
@@ -131,3 +132,12 @@ on the Sobol G function. The ratio is 0.84 to 1.19.
 - A pilot needs at least 64 base samples.
 - It takes one output at a time. For several, use the largest sample size.
 - Leaving parameters out has only been tested where they matter little.
+
+## Development
+
+```bash
+pip install -e ".[dev,doc]"
+pre-commit install
+pytest
+mkdocs serve
+```
