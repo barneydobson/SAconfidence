@@ -110,7 +110,7 @@ prediction against model runs when fewer parameters are kept.
 
 Global sensitivity analysis is expensive. However, just because a half-width
 is not below 5%, it doesn't mean you can't say with confidence that something is
-sensitive. `x1` [above](half_width) is still greater than 0 even with the a
+sensitive. `x1` [above](#half_width) is still greater than 0 even with the a
 large half-width: _no more runs needed!_
 
 ## How well it works
