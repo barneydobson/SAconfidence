@@ -101,9 +101,18 @@ def test_bad_input():
     rng = np.random.default_rng(0)
     nan = rng.random(64 * 8)
     nan[3] = np.nan
-    for Y in (np.zeros(100), rng.random(32 * 8), nan):
-        with pytest.raises(ValueError, match="at least 64 base samples of 8 runs"):
+    for Y in (np.zeros(100), rng.random(4 * 8), nan):
+        with pytest.raises(ValueError, match="at least 8 base samples of 8 runs"):
             sac.estimate(ISHIGAMI, Y)
+
+
+def test_pilot_of_8():
+    """Too small to cut into blocks, so the plot has no boxes and there is no slope."""
+    r = sac.estimate(ISHIGAMI, Ishigami.evaluate(sac.sample(ISHIGAMI, 8, seed=1)), seed=1)
+    assert set(r.tested["size"]) == {8} and r.indices["slope"].isna().all()
+    w = r.widest()
+    assert (0 < w["n_lo"]).all() and (w["n_lo"] < w["n"]).all() and (w["n"] < w["n_hi"]).all()
+    assert np.isfinite(w["n_hi"]).all() and len(r.plot()) == 4
 
 
 def test_print_and_plot(g):

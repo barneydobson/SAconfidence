@@ -16,6 +16,7 @@ from scipy import stats
 
 ORDER_NAMES = {"ST": "Total order", "S1": "First order", "S2": "Second order"}
 MIN_BLOCK = 32  # the smallest block of base samples that is analysed
+GROUPS = 8  # the pilot is analysed with each eighth left out, so it needs this many base samples
 
 
 def sample(problem, n=256, calc_second_order=True, seed=0):
@@ -47,17 +48,19 @@ def sample(problem, n=256, calc_second_order=True, seed=0):
 def estimate(problem, Y, target=0.05, calc_second_order=True, conf_level=0.95, num_resamples=200, seed=0):
     """Estimate the sample size Sobol indices need, from pilot model output.
 
-    The pilot is analysed whole and in disjoint blocks of half, a quarter and
-    an eighth of its size. The whole pilot gives the constant ``c`` of
-    ``half-width = c / sqrt(n)``. The spread of ``c`` between blocks, scaled to
-    the size of the pilot, gives its range.
+    The whole pilot gives the constant ``c`` of ``half-width = c / sqrt(n)``.
+    Analysing it again with each eighth left out in turn (a jackknife) shows
+    how much ``c`` could move, pooled over the indices of an order: its range.
+    Disjoint blocks of half, a quarter and an eighth of a pilot of 64 base
+    samples or more are analysed too, to check the rule.
 
     Parameters
     ----------
     problem : dict
         A SALib problem.
     Y : array_like
-        Model output for a SALib Sobol sample of the problem, in sample order.
+        Model output for a SALib Sobol sample of the problem, in sample order,
+        with at least 8 base samples.
     target : float
         The half-width the confidence intervals should reach.
     calc_second_order : bool
@@ -85,42 +88,53 @@ def estimate(problem, Y, target=0.05, calc_second_order=True, conf_level=0.95, n
     names = list(dict.fromkeys(problem.get("groups") or problem["names"]))
     per = (2 if calc_second_order else 1) * len(names) + 2
     n = Y.size // per
-    sizes = [n // 2**k for k in range(4) if n // 2**k >= MIN_BLOCK]
-    if Y.size % per or len(sizes) < 2 or not np.isfinite(Y).all():
+    if Y.size % per or n < GROUPS or not np.isfinite(Y).all():
         raise ValueError(
-            f"Y must be finite and hold at least {2 * MIN_BLOCK} base samples of {per} runs each. "
-            f"It has {Y.size} values."
+            f"Y must be finite and hold at least {GROUPS} base samples of {per} runs each. It has {Y.size} values."
         )
+    Y = Y.reshape(n, per)
 
-    rows = []
+    def analyse(keep, seed):
+        """Analyse some of the base samples: order, label, value and half-width of each index."""
+        s = _analyze.analyze(
+            problem,
+            Y[keep].ravel(),
+            calc_second_order=calc_second_order,
+            num_resamples=num_resamples,
+            conf_level=conf_level,
+            seed=seed,
+        )
+        return [
+            (df.columns[0], name if isinstance(name, str) else " × ".join(name), value, half)
+            for df in s.to_df()
+            for name, (value, half) in zip(df.index, df.to_numpy())
+        ]
+
     with np.errstate(all="ignore"):
+        rows = []
+        sizes = [n] + [n // d for d in (2, 4, 8) if n // d >= MIN_BLOCK]
         for k, m in enumerate(sizes):
             for j in range(n // m):
-                s = _analyze.analyze(
-                    problem,
-                    Y[j * m * per : (j + 1) * m * per],
-                    calc_second_order=calc_second_order,
-                    num_resamples=num_resamples,
-                    conf_level=conf_level,
-                    seed=seed + 1000 * k + j + 1,  # SALib ignores a seed of 0
-                )
-                for df in s.to_df():
-                    for name, (value, half) in zip(df.index, df.to_numpy()):
-                        label = name if isinstance(name, str) else " × ".join(name)
-                        rows.append((df.columns[0], label, m, j, value, half, half * m**0.5))
+                block = slice(j * m, (j + 1) * m)
+                for order, label, value, half in analyse(block, seed + 1000 * k + j + 1):  # SALib ignores a seed of 0
+                    rows.append((order, label, m, j, value, half, half * m**0.5))
         tested = pd.DataFrame(rows, columns=["order", "label", "size", "block", "value", "halfwidth", "c"])
+        whole = tested[tested["size"] == n].set_index(["order", "label"])
+
+        # The jackknife: how far the log half-width moves when an eighth of the pilot
+        # is left out. One seed, so that the eight analyses share their resamples.
+        kept = [np.delete(np.arange(n), g) for g in np.array_split(np.arange(n), GROUPS)]
+        log = np.log([[half for *_, half in analyse(rest, seed + 1)] for rest in kept])
+        var = pd.Series((GROUPS - 1) * log.var(axis=0), index=whole.index).groupby("order")
+        sd = np.sqrt(var.mean() + 0.5 / num_resamples)  # the second term is the noise of the resampling
+        spread = np.exp(stats.t.ppf(0.5 + conf_level / 2, (GROUPS - 1) * var.count()) * sd)
 
         rows = []
         for (order, label), g in tested.groupby(["order", "label"], sort=False):
-            whole = g[g["size"] == n].iloc[0]
             g = g[g["c"] > 0]
-            blocks = np.log(g.loc[g["size"] < n, "c"]).groupby(g["size"]).agg(["var", "count"])
-            dof = (blocks["count"] - 1).sum()
-            var = ((blocks["count"] - 1) * blocks["var"] * blocks.index / n).sum() / dof
-            spread = np.exp(stats.t.ppf(0.5 + conf_level / 2, dof) * np.sqrt(var + 0.5 / num_resamples))
             slope = np.polyfit(np.log(g["size"]), np.log(g["halfwidth"]), 1)[0] if len(g) > 2 else np.nan
-            c = whole["c"]
-            rows.append((order, label, whole["value"], whole["halfwidth"], c, c / spread, c * spread, slope))
+            w, s = whole.loc[(order, label)], spread[order]
+            rows.append((order, label, w["value"], w["halfwidth"], w["c"], w["c"] / s, w["c"] * s, slope))
     columns = ["order", "label", "value", "halfwidth", "c", "c_lo", "c_hi", "slope"]
     return Result(names, n, calc_second_order, target, tested, pd.DataFrame(rows, columns=columns))
 
@@ -144,7 +158,8 @@ class Result:
     indices : pandas.DataFrame
         A row for each index: its value and half-width in the pilot, the
         constant ``c`` with its range, and the fitted slope of log half-width
-        on log ``n``, where -0.5 is assumed.
+        on log ``n``, where -0.5 is assumed. A pilot under 64 base samples has
+        no slope.
     """
 
     names: list

@@ -22,9 +22,10 @@ def _axes(ax, target, **labels):
 def scaling(result, order="ST", ax=None):
     """Plot the widest interval of an order against base samples.
 
-    The boxes are its half-width in the blocks the pilot is cut into. The
-    points are the whole pilot and ``c / sqrt(n)`` beyond it, with the range of
-    ``c`` as error bars. The horizontal line is the target.
+    The boxes are its half-width in the blocks that a pilot of 64 base samples
+    or more is cut into. The points are the whole pilot and ``c / sqrt(n)``
+    beyond it, with the range of ``c`` as error bars. The horizontal line is
+    the target.
 
     Parameters
     ----------
@@ -43,13 +44,14 @@ def scaling(result, order="ST", ax=None):
     w = result.widest().loc[order]
     t = result.tested[(result.tested["order"] == order) & (result.tested["label"] == w["label"])]
     blocks = sorted(t["size"].unique())[:-1]
-    ax.boxplot(
-        [t.loc[t["size"] == m, "halfwidth"].dropna() for m in blocks],
-        positions=blocks,
-        widths=[0.4 * m for m in blocks],
-        whis=(0, 100),
-        manage_ticks=False,
-    )
+    if blocks:
+        ax.boxplot(
+            [t.loc[t["size"] == m, "halfwidth"].dropna() for m in blocks],
+            positions=blocks,
+            widths=[0.4 * m for m in blocks],
+            whis=(0, 100),
+            manage_ticks=False,
+        )
     doublings = np.clip(np.nan_to_num(np.ceil(np.log2(w["n"] / result.n)), nan=1, posinf=12), 1, 12)
     n = result.n * 2.0 ** np.arange(doublings + 1)
     lo, y, hi = (w[c] / np.sqrt(n) for c in ("c_lo", "c", "c_hi"))
