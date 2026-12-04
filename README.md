@@ -97,12 +97,12 @@ It draws:
 
 ![Figure for the Sobol G function](docs/sobol_g.png)
 
-Each of the first three panels is one order. The boxes are the half-widths of
-all its indices, in the two halves of the pilot (8 base samples) and in the
-whole pilot (16). Those under a tenth of the target are off the bottom. The
-points are the rule's prediction for the widest interval, with error bars for
-how uncertain that is. The horizontal line is the target. The last panel shows
-the same prediction against model runs when fewer parameters are kept.
+Each of the first three panels follows the widest interval of one order. The
+boxes are its half-width inside the pilot: in the two halves (8 base samples)
+and in the whole pilot (16), where the whiskers show how uncertain it is. The
+points are the rule's prediction beyond the pilot, with the same uncertainty as
+error bars. The horizontal line is the target. The last panel shows the same
+prediction against model runs when fewer parameters are kept.
 
 ## How well it works
 

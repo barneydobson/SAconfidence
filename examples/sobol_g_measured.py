@@ -27,6 +27,6 @@ measured = [sobol.analyze(problem, Y[: n * 18], seed=1) for n in sizes]
 _, ax = plt.subplots(1, 3, figsize=(12, 3.6), layout="constrained")
 for a, order in zip(ax, ("ST", "S1", "S2")):
     scaling(result, order, a)
-    a.plot(sizes, [np.nanmax(s[order + "_conf"]) for s in measured], "kx", label="Measured, widest")
+    a.plot(sizes, [np.nanmax(s[order + "_conf"]) for s in measured], "kx", label="Measured")
     a.legend(loc="upper right")
 plt.savefig("docs/sobol_g_measured.png", dpi=150)
