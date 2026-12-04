@@ -16,7 +16,9 @@ confidence interval, such as 0.56 ± 0.08. The number after the ± is the
 half-width: the true value is probably within that distance of the estimate.
 The indices are converged when every half-width is below a target you choose.
 
-[![One index and its confidence interval at four sample sizes](docs/half_width.png)](half_width)
+[![One index and its confidence interval at four sample sizes](docs/half_width.png)][half_width]
+
+[half_width]: docs/half_width.png
 
 The sample is built from `n` base samples. Each costs `D + 2` model runs for `D`
 parameters, or `2D + 2` if you want second-order indices. The half-width falls
